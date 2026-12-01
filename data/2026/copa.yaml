@@ -323,9 +323,24 @@ matches:
     date: "2026-12-01"
     startsAt: "2026-12-01T19:20:00-03:00"
     venue: "7º andar"
-    status: "scheduled"
+    status: "finished"
     walkover: null
-    events: []
+    events:
+      - type: "goal"
+        playerId: "p-009"
+        assistPlayerId: "p-014"
+        minute: 3
+        penalty: false
+      - type: "goal"
+        playerId: "p-011"
+        assistPlayerId: "p-013"
+        minute: 6
+        penalty: false
+      - type: "goal"
+        playerId: "p-013"
+        assistPlayerId: "p-011"
+        minute: 9
+        penalty: false
 
   - id: "semi"
     stage: "semi"
