@@ -341,6 +341,10 @@ matches:
         assistPlayerId: "p-011"
         minute: 9
         penalty: false
+      - type: "goal"
+        playerId: "p-012"
+        minute: 14
+        penalty: false
 
   - id: "semi"
     stage: "semi"
