@@ -366,7 +366,10 @@ matches:
     walkover: null
     events: []
 
-semifinalists: ["ta, tc"]
-finalists: "tb"
+semifinalists: 
+  - ta
+  - tc
+finalists:
+  - tb
 drawOrder: null
 notices: []
