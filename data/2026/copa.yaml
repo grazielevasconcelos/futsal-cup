@@ -367,6 +367,6 @@ matches:
     events: []
 
 semifinalists: ["ta, tc"]
-finalists: ["tb"]
+finalists: "tb"
 drawOrder: null
 notices: []
