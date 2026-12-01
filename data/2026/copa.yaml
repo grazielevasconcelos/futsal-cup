@@ -369,7 +369,6 @@ matches:
 semifinalists: 
   - ta
   - tc
-finalists:
-  - tb
+finalists: null
 drawOrder: null
 notices: []
