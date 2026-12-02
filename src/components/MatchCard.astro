@@ -50,6 +50,8 @@ let awayName =
     : teams.get(resolved.awayTeamId) === undefined
       ? 'A definir'
       : formatTeamLabel(teams.get(resolved.awayTeamId)!);
+let homeTeam = resolved === null ? undefined : teams.get(resolved.homeTeamId);
+const awayTeam = resolved === null ? undefined : teams.get(resolved.awayTeamId);
 
 if (resolved === null && match.stage === 'final') {
   homeName = '1º colocado';
@@ -58,7 +60,10 @@ if (resolved === null && match.stage === 'final') {
     const ranking = rankTeams(competition);
     const leader = ranking.rows[0];
     const leaderTeam = leader === undefined ? undefined : teams.get(leader.teamId);
-    if (leaderTeam !== undefined) homeName = formatTeamLabel(leaderTeam);
+    if (leaderTeam !== undefined) {
+      homeName = formatTeamLabel(leaderTeam);
+      homeTeam = leaderTeam;
+    }
   }
 }
 
@@ -78,8 +83,6 @@ if (resolved === null && match.stage === 'semi') {
 const href = withBase(`/jogos/${match.id}/`);
 const time = match.startsAt === null ? 'Horário a definir' : formatTime(match.startsAt);
 const venue = match.venue ?? 'Local a definir';
-const homeTeam = resolved === null ? undefined : teams.get(resolved.homeTeamId);
-const awayTeam = resolved === null ? undefined : teams.get(resolved.awayTeamId);
 ---
 
 <article class="card match-card">

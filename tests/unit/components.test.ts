@@ -21,6 +21,7 @@ import {
   makeFinal,
   makeGroupMatch,
   makeSemi,
+  domainTeam,
 } from '../factories/domain';
 
 const competition = parseCompetition(validSource());
@@ -182,10 +183,39 @@ describe('fase final', () => {
   it('TST-078: mostra a final com o 1º colocado e “Vencedora da semifinal” antes da semifinal', async () => {
     const html = await renderFinalPhase(groupCompleteCompetition());
 
-    expect(html).toContain('Time TA x Vencedora da semifinal');
+    expect(html.replace(/<[^>]*>/g, '')).toContain('Time TA x Vencedora da semifinal');
     expect(html).toContain(`href="${withBase('/jogos/final/')}"`);
     expect(html).not.toContain('Confrontos a definir');
     expect(html).not.toContain('Pódio');
+  });
+
+  it('mostra o logo do 1º colocado na final enquanto aguarda a semifinal', async () => {
+    const tbLogo = '/images/times/tb-time-bola.webp';
+    const competition = makeCompetition({
+      teams: [
+        { ...domainTeam('ta'), displayName: 'De primeira FC' },
+        { ...domainTeam('tb'), displayName: 'Time B de Bola', logo: tbLogo },
+        { ...domainTeam('tc'), displayName: 'Sem Horas' },
+      ],
+      matches: [
+        makeGroupMatch({ id: 'g1', home: 'ta', away: 'tb', events: goalsFor('tb', 1) }),
+        makeGroupMatch({ id: 'g2', home: 'tc', away: 'ta' }),
+        makeGroupMatch({ id: 'g3', home: 'tb', away: 'tc', events: goalsFor('tb', 1) }),
+        makeGroupMatch({ id: 'g4', home: 'tb', away: 'ta', events: goalsFor('tb', 1) }),
+        makeGroupMatch({ id: 'g5', home: 'ta', away: 'tc' }),
+        makeGroupMatch({ id: 'g6', home: 'tc', away: 'tb', events: goalsFor('tb', 1) }),
+        makeSemi({ status: 'scheduled' }),
+        makeFinal({ status: 'scheduled' }),
+      ],
+      semifinalists: ['ta', 'tc'],
+      finalists: null,
+      drawOrder: ['tb', 'ta', 'tc'],
+    });
+
+    const html = await renderMatchCard(makeFinal({ status: 'scheduled' }), competition);
+
+    expect(html.replace(/<[^>]*>/g, '')).toContain('Time B de Bola x Vencedora da semifinal');
+    expect(html).toContain(`src="${withBase(tbLogo)}"`);
   });
 
   it('TST-078: lista a 3ª colocada como perdedora da semifinal', async () => {
