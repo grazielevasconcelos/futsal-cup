@@ -2603,6 +2603,12 @@ jobs:
       - name: Checar artefatos
         run: npm run test:build
 
+      - name: Cache dos navegadores
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
       - name: Instalar navegadores
         run: npx playwright install --with-deps chromium firefox webkit
 
@@ -2632,6 +2638,7 @@ jobs:
 
 - Deploy somente em `main`; sem preview de PR.
 - O E2E constrói `dist-test/` com a fixture concluída; o artefato publicado continua sendo `dist/`, gerado a partir de `data/2026/copa.yaml`.
+- Os navegadores do Playwright ficam em `~/.cache/ms-playwright`, com chave derivada do sistema do runner e do `package-lock.json`; mudanças na versão do Playwright invalidam o cache.
 - Se qualquer etapa falhar, o artefato não é enviado e o site anterior permanece.
 - `actions/configure-pages` deve rodar antes do upload.
 - O job summary da validação é escrito pelo script; não é necessário um step extra.

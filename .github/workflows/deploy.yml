@@ -45,6 +45,12 @@ jobs:
       - name: Checar artefatos
         run: npm run test:build
 
+      - name: Cache dos navegadores
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
       - name: Instalar navegadores
         run: npx playwright install --with-deps chromium firefox webkit
 
