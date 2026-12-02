@@ -17,21 +17,26 @@ teams:
         position: "goleira"
         joinedAt: "2026-11-10T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 2
+        defesasPenalti: 1
       - id: "p-002"
         nickname: "Bia"
         position: "linha"
         joinedAt: "2026-11-10T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 6
       - id: "p-003"
         nickname: "Carla"
         position: "linha"
         joinedAt: "2026-11-10T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 10
       - id: "p-004"
         nickname: "Dani"
         position: "linha"
         joinedAt: "2026-11-10T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 5
       - id: "p-005"
         nickname: "Eva"
         position: "linha"
@@ -47,6 +52,8 @@ teams:
         position: "linha"
         joinedAt: "2026-11-10T00:00:00-03:00"
         leftAt: "2026-11-25T00:00:00-03:00"
+        defesasNormais: 2
+        defesasPenalti: 1
       - id: "p-008"
         nickname: "Nana"
         position: "linha"

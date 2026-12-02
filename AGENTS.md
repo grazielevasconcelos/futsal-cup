@@ -49,6 +49,7 @@ Leia antes de implementar qualquer mudança:
 - **JavaScript no cliente:** exatamente um `<script>` inline por página, com `data-theme-script`, sem `src`, limitado a 1 KB gzip. Serve somente para ler/gravar `futsal-cup-theme` em `localStorage` e aplicar/alternar `data-theme`. O build falha se houver zero ou mais de um script. São proibidos JavaScript externo, frameworks, hidratação, chamadas de rede, analytics e cookies.
 - **Somente leitura:** não existe área administrativa nem edição pelo site no MVP. A edição ocorre apenas na fonte de dados versionada.
 - **Fonte única de dados:** times, jogadoras, partidas e eventos vêm de um único arquivo versionado. Não duplique dados no HTML nem edite resultados/classificação manualmente.
+- **Exceção de dados agregados:** `defesasNormais` e `defesasPenalti` são totais informados pela organização por jogadora; ausência equivale a zero. Pontos de defesa e ranking são derivados; os totais não são vinculados a partidas nem validados contra eventos.
 - **Identidade estável dos times:** preserve os IDs `ta`, `tb` e `tc`, os nomes-base “Time A/B/C” e as URLs derivadas dos IDs; nomes de exibição e logos são opcionais e editáveis. Exiba somente o nome de exibição quando informado, senão o nome-base.
 - **Privacidade:** exibir apenas apelido, posição, time e estatísticas. Nunca nome completo, foto, contato, camisa ou data de nascimento.
 - **Idioma:** português do Brasil em toda a interface e nos textos públicos.
@@ -192,6 +193,11 @@ Com 3 ou mais times empatados, o confronto direto **não** é aplicado até que 
 - Só pode haver evento vinculado a jogadora do elenco do time naquela partida e elegível no início dela.
 - Status: `scheduled`, `finished` e `postponed`; `date` obrigatória; `startsAt` opcional em `scheduled`, obrigatório em `finished`; `postponed` sem eventos nem W.O.
 
+### Defesas agregadas
+
+- Defesas normais e de pênalti no tempo normal são acumulados agregados; peso 1 e 4, respectivamente.
+- Jogadoras de linha podem constar sem mudar sua posição cadastrada. Os totais não são vinculados a partidas.
+
 ### Cartões e suspensão
 
 - Segundo amarelo no mesmo jogo gera vermelho.
@@ -282,8 +288,9 @@ O catálogo completo de códigos `VAL-*` e `VAL-W*` está na `SPEC.md` §8.
   - São proibidos no HTML/CSS publicado: `sesc`, `airbnb`, `@font-face`, `amistoso`, `shootout`, `disputa de pênaltis` e `prorrogação`. `regulamento` é proibido no HTML e nas rotas. Também são proibidos fontes proprietárias ou arquivos `.woff`, `.woff2`, `.ttf`, `.otf` e `.eot`, famílias `Cereal`/`Circular`, IDs `p-XXX` no HTML e links `mailto:`/`tel:`.
   - Rotas proibidas: regulamento, `/jogos/terceiro/` e `/times/td/`.
 - Assets públicos: mantenha somente arquivos otimizados, autorizados e referenciados pela fonte pública; imagens de origem e screenshots não devem ser versionados. Logos adjacentes ao nome do time são decorativos: use `alt=""` e `aria-hidden="true"`.
-- Isole as regras de negócio (pontuação, desempate, cartões, suspensões, placar, artilharia, estatísticas coletivas, semifinalistas, finalistas e pódio) em funções puras e testáveis.
-- Derive classificação e estatísticas sempre a partir dos eventos; nunca as armazene como verdade editável.
+- Isole as regras de negócio (pontuação, desempate, cartões, suspensões, placar, artilharia, defesas, estatísticas coletivas, semifinalistas, finalistas e pódio) em funções puras e testáveis.
+- Derive classificação e estatísticas de partidas a partir dos eventos. Exceção: os únicos acumulados manuais permitidos são `defesasNormais` e `defesasPenalti`; derive deles `pontosDefesa` e o ranking, sem os associar a partidas.
+- A página de Estatísticas exibe “Defesas” após Assistências, apenas para atletas com totais positivos; posição compartilhada em empate, com numeração de competição (1, 2, 2, 4). Não duplicar em Início, elencos, jogos ou estatísticas coletivas.
 - `buildTeamStats` agrega grupo + semifinal + final; V/E/D usam o tempo normal, uma semifinal ou final empatada conta como empate; não há campanha de pênaltis; o placar e a vantagem do empate são informações separadas.
 - A fonte de dados deve ser legível por humanos e ter formato validado antes do build.
 - O build de produção usa somente `data/2026/copa.yaml`; fixtures em `tests/fixtures/` alimentam apenas testes e o `dist-test/` do E2E, nunca o `dist/` publicado.
@@ -345,6 +352,7 @@ chore: configura deploy no GitHub Pages
   - vermelho na final sem partida seguinte.
 - Gol contra, assistência opcional e pênalti no tempo normal contando para placar e artilharia (sem assistência).
 - Estatísticas coletivas: grupo + semifinal + final; empate na semifinal/final conta como empate em V/E/D; GP/GC/SG incluem as 8 partidas; sem colunas de shootout.
+- Defesas: schema aceita totais inteiros não negativos com ausência igual a zero; pontuação normal + 4×pênalti; ranking filtra zeros e compartilha posição em empate.
 - Simetria dos confrontos: cada par tem um jogo em casa para cada lado; `g4` é `tb x ta`.
 - Semifinal 2º x 3º e vantagem do empate para o 2º.
 - Final 1º x vencedora da semifinal e vantagem do empate para o 1º.

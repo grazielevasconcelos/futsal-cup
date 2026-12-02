@@ -8,6 +8,7 @@ import type {
   PlayoffSnapshots,
   PlayerId,
   PlayerStats,
+  SaveRankingRow,
   Team,
   TeamId,
   TeamStats,
@@ -25,6 +26,9 @@ interface MutablePlayerStats {
   yellow: number;
   red: number;
   disciplinaryPoints: number;
+  defesasNormais: number;
+  defesasPenalti: number;
+  pontosDefesa: number;
   active: boolean;
 }
 
@@ -83,6 +87,9 @@ export function buildPlayerStats(competition: Competition): readonly PlayerStats
         yellow: 0,
         red: 0,
         disciplinaryPoints: 0,
+        defesasNormais: player.defesasNormais,
+        defesasPenalti: player.defesasPenalti,
+        pontosDefesa: player.defesasNormais + 4 * player.defesasPenalti,
         active: player.leftAt === null,
       });
     }
@@ -236,6 +243,30 @@ export function rankAssists(
         compareText(teamName(a, teams), teamName(b, teams)) ||
         compareText(a.playerId, b.playerId),
     );
+}
+
+export function rankSaves(
+  stats: readonly PlayerStats[],
+  teams: ReadonlyMap<TeamId, Team>,
+): readonly SaveRankingRow[] {
+  const ranked = stats
+    .filter((item) => item.defesasNormais > 0 || item.defesasPenalti > 0)
+    .slice()
+    .sort(
+      (a, b) =>
+        b.pontosDefesa - a.pontosDefesa ||
+        compareText(a.nickname, b.nickname) ||
+        compareText(teamName(a, teams), teamName(b, teams)) ||
+        compareText(a.playerId, b.playerId),
+    );
+
+  let position = 0;
+  let previousPoints: number | null = null;
+  return ranked.map((item, index) => {
+    if (item.pontosDefesa !== previousPoints) position = index + 1;
+    previousPoints = item.pontosDefesa;
+    return { position, stats: item };
+  });
 }
 
 export function rankPlayerCards(

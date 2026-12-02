@@ -181,7 +181,7 @@ No MVP não existem contas, login, níveis de permissão ou área administrativa
   - a jogadora não esteja em outro time;
   - a inclusão seja feita antes da partida em que ela vai atuar.
 - A nova jogadora fica elegível a partir da próxima partida do time. Não há registro retroativo de eventos.
-- A saída do elenco ativo é registrada com `leftAt`; ela **preserva o histórico** de gols, assistências e cartões e **libera a vaga** para outra jogadora. O limite de 9 é de jogadoras ativas simultâneas, não de IDs já cadastrados.
+- A saída do elenco ativo é registrada com `leftAt`; ela **preserva o histórico** de gols, assistências, cartões e defesas e **libera a vaga** para outra jogadora. O limite de 9 é de jogadoras ativas simultâneas, não de IDs já cadastrados.
 - Se o time já estiver com 9 jogadoras ativas, a organização decide como acomodar uma nova aluna; o site bloqueia a 10ª ativa.
 - Uma jogadora que já participou de uma partida **não pode trocar de time** nesta edição.
 - O sistema bloqueia a 10ª jogadora ativa e sinaliza elenco incompleto quando houver menos de 7. Times incompletos não impedem a publicação do site, mas ficam visivelmente sinalizados para a organização.
@@ -262,6 +262,16 @@ Observações:
 - Não há disputa de pênaltis nem gols de shootout.
 - Uma jogadora só pode ser vinculada a um evento se estiver no elenco do time naquela partida e elegível no início dela.
 
+### 7.6.1 Defesas
+
+- A organização informa por jogadora os acumulados `defesasNormais` e `defesasPenalti`, opcionais no YAML; campo ausente equivale a zero.
+- Os campos são totais agregados, não eventos, e não são associados a uma partida. A atualização futura substitui o acumulado pelo novo total.
+- As categorias são independentes: cada defesa deve ser informada em apenas uma categoria. A validação verifica somente que os valores são inteiros não negativos; não os cruza com partidas, gols ou eventos.
+- Defesa normal vale 1 ponto e defesa de pênalti no tempo normal vale 4 pontos. `pontosDefesa` é derivado como `defesasNormais + 4 × defesasPenalti` e nunca é editado na fonte.
+- Qualquer jogadora com ao menos uma defesa aparece no ranking, independentemente da posição cadastrada. A posição do elenco não é alterada por ter atuado no gol.
+- A tabela “Defesas” aparece somente em Estatísticas, após Assistências, com posição, atleta, time, defesas normais, defesas de pênalti e pontos de defesa. Jogadoras empatadas em pontos compartilham posição no padrão 1, 2, 2, 4; o apelido organiza visualmente as empatadas, sem desempate esportivo.
+- Defesas não aparecem na linha do tempo, fichas de elenco, página inicial ou estatísticas coletivas e não alteram placar, classificação, suspensão ou chaveamento.
+
 ### 7.7 Fase final
 
 - A **semifinal** é disputada entre **2º e 3º colocados** da fase classificatória.
@@ -296,7 +306,7 @@ Observações:
 
 ### 7.9 Correções, sorteio e avisos
 
-- Correções de resultados e eventos recalculam classificação, estatísticas, suspensões, semifinalistas, finalistas e pódio.
+- Correções de resultados e eventos recalculam classificação, estatísticas derivadas de eventos, suspensões, semifinalistas, finalistas e pódio. A substituição dos totais agregados de defesas recalcula somente os pontos e o ranking de defesas.
 - `semifinalists` é o snapshot oficial da semifinal; depois da semifinal, uma correção que mude os semifinalistas bloqueia o build até os dados serem reconciliados.
 - `finalists` é o snapshot oficial da final; depois da final, uma correção que mude os finalistas bloqueia o build até o snapshot ser atualizado.
 - `drawOrder` é o registro manual da ordem do sorteio vigente; se o sorteio for refeito, ele pode ser atualizado.
@@ -316,7 +326,7 @@ Observações:
 | FR-05 | Detalhe da partida | Obrigatório | Exibir placar derivado dos gols, eventos de gol, assistência e cartões |
 | FR-06 | Classificação automática | Obrigatório | Aplicar 3/1/0 e todos os critérios de desempate na ordem definida, apenas nas 6 partidas de grupo |
 | FR-07 | Fase final e pódio | Obrigatório | Exibir semifinal 2º x 3º, final 1º x vencedora da semifinal, campeã, vice-campeã e 3ª colocada; sem 3º x 4º e sem 4º lugar |
-| FR-08 | Estatísticas individuais e coletivas | Obrigatório | Artilharia, assistências, cartões e gols contra vinculados à jogadora; estatísticas do time com V/E/D no tempo normal nas 8 partidas oficiais |
+| FR-08 | Estatísticas individuais e coletivas | Obrigatório | Artilharia, assistências, cartões e gols contra vinculados à jogadora; defesas agregadas com pesos 1/4; estatísticas do time com V/E/D no tempo normal nas 8 partidas oficiais |
 | FR-09 | Página inicial | Desejável | Exibir próximo jogo, últimos resultados, resumo da classificação e destaques |
 | FR-10 | Página de Regulamento | **ADIADO** | Sem rota, link, página ou placeholder no MVP |
 | FR-11 | Layout mobile-first e acessível | Obrigatório | Navegação e tabelas funcionam em celular; contraste, foco e semântica adequados |
@@ -409,7 +419,7 @@ O selo oficial da Copa de 2026 pode aparecer no cabeçalho da página inicial co
 ### 10.4 Times
 
 - 3 times com ID estável, nome-base (`Time A`, `Time B`, `Time C`), nome de exibição opcional, abreviação, logo opcional e elenco. A interface usa o nome de exibição quando existe; caso contrário, usa o nome-base. O nome e o logo podem ser atualizados sem alterar IDs ou URLs.
-- Cada jogadora: apelido, posição, gols, assistências, cartões e status de suspensão.
+- Cada jogadora: apelido, posição, gols, assistências, cartões, acumulados de defesas e status de suspensão.
 - Estatísticas coletivas: jogos, V/E/D no tempo normal, GP/GC/SG, cartões e pontos disciplinares nas 8 partidas oficiais.
 - Uma semifinal ou final empatada conta como empate em V/E/D; a definição por vantagem do empate é exibida separadamente e não altera o placar.
 - Badge “Elenco em formação” quando houver menos de 5 atletas ativas.
@@ -421,7 +431,8 @@ O selo oficial da Copa de 2026 pode aparecer no cabeçalho da página inicial co
 - **Assistências:** ordenação: assistências, gols, apelido, time.
 - **Cartões:** amarelos, vermelhos e pontos disciplinares por jogadora e por time.
 - **Gols contra:** separados, sem entrada na artilharia.
-- Atletas fora do elenco ativo com eventos aparecem com marca textual.
+- **Defesas:** totais agregados informados pela organização; normal vale 1 ponto e defesa de pênalti no tempo normal vale 4. Exibir somente atletas com defesas, inclusive jogadoras de linha que atuaram no gol; empate em pontos compartilha posição.
+- Atletas fora do elenco ativo com eventos ou defesas agregadas aparecem com marca textual.
 
 ### 10.6 Fase final
 
@@ -456,8 +467,9 @@ O selo oficial da Copa de 2026 pode aparecer no cabeçalho da página inicial co
 1. Organização registra gols, assistências e cartões.
 2. Placar é derivado dos gols.
 3. Classificação, estatísticas e suspensões são recalculadas.
-4. Site é publicado.
-5. Público consulta o resultado atualizado.
+4. Se atualizar defesas acumuladas, substitui os totais na jogadora; o ranking e os pontos de defesa são recalculados sem associação a uma partida.
+5. Site é publicado.
+6. Público consulta o resultado atualizado.
 
 ### 11.3 Fim da fase classificatória
 

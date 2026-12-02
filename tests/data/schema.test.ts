@@ -55,6 +55,44 @@ describe('pipeline de dados', () => {
       displayName: 'Time B de Bola',
       logo: '/images/times/tb-time-bola.webp',
     });
+    const players = result.competition?.teams.flatMap((team) => team.players) ?? [];
+    for (const [id, defesasNormais, defesasPenalti] of [
+      ['p-024', 17, 0],
+      ['p-015', 19, 0],
+      ['p-004', 6, 0],
+      ['p-026', 3, 0],
+      ['p-025', 1, 0],
+      ['p-001', 4, 1],
+    ] as const) {
+      expect(players.find((item) => item.id === id)).toMatchObject({
+        defesasNormais,
+        defesasPenalti,
+      });
+    }
+  });
+
+  it('normaliza defesas ausentes para zero e rejeita totais inválidos', () => {
+    const data = validData();
+    delete player(data, 'p-001').defesasNormais;
+    delete player(data, 'p-001').defesasPenalti;
+    const parsed = validateCompetition(data);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.competition?.teams[0]?.players[0]).toMatchObject({
+      defesasNormais: 0,
+      defesasPenalti: 0,
+    });
+
+    for (const [field, value] of [
+      ['defesasNormais', -1],
+      ['defesasNormais', 1.5],
+      ['defesasPenalti', -1],
+      ['defesasPenalti', 1.5],
+      ['defesasPenalti', '1'],
+    ] as const) {
+      const invalid = validData();
+      player(invalid, 'p-001')[field] = value;
+      expect(codes(validateCompetition(invalid))).toContain('VAL-002');
+    }
   });
 
   it('VAL-002: bloqueia logo local que não existe em public/', () => {

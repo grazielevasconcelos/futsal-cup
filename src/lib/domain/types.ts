@@ -13,6 +13,8 @@ export interface Player {
   readonly position: Position;
   readonly joinedAt: string;
   readonly leftAt: string | null;
+  readonly defesasNormais: number;
+  readonly defesasPenalti: number;
 }
 
 export interface Team {
@@ -142,7 +144,15 @@ export interface PlayerStats {
   readonly yellow: number;
   readonly red: number;
   readonly disciplinaryPoints: number;
+  readonly defesasNormais: number;
+  readonly defesasPenalti: number;
+  readonly pontosDefesa: number;
   readonly active: boolean;
+}
+
+export interface SaveRankingRow {
+  readonly position: number;
+  readonly stats: PlayerStats;
 }
 
 export interface TeamStats {

@@ -99,7 +99,7 @@ Os IDs são estáveis: renomear uma seção não altera o ID. Um ID não pode se
 | SPEC-002 | Dados inválidos bloqueiam o build com todos os erros agregados em pt-BR. | `npm run validate`, fixtures inválidas, build. |
 | SPEC-003 | JavaScript de cliente limitado ao script inline de tema: inicializar, alternar e persistir `light`/`dark` em `localStorage`; sem scripts externos, frameworks, hidratação ou chamadas de rede. | `npm run test:build` e E2E de estado/persistência. |
 | SPEC-004 | Site 100% estático no GitHub Pages, sem backend, banco ou login. | Build estático e workflow Pages. |
-| SPEC-005 | Classificação, placar, cartões, suspensões e estatísticas são sempre derivados dos eventos. | Testes de funções puras. |
+| SPEC-005 | Classificação, placar, cartões, suspensões e estatísticas de partidas são derivados dos eventos; `defesasNormais` e `defesasPenalti` são totais agregados informados pela organização. | Testes de funções puras e schema. |
 | SPEC-006 | Determinismo: mesma fonte + mesma versão de build produzem a mesma classificação e estatísticas. | Testes de repetição e ordenação. |
 | SPEC-007 | Privacidade: somente apelido, posição, time e estatísticas são públicos. | Schema estrito + varredura de `dist/`. |
 | SPEC-008 | Nome público “Copa de Futsal Feminino Vila Mariana 2026”; nome da instituição e marcas Airbnb ausentes da interface. | Teste de termos proibidos. |
@@ -472,6 +472,8 @@ const playerSchema = z.object({
   position,
   joinedAt: isoDateTime,
   leftAt: isoDateTime.nullable(),
+  defesasNormais: z.number().int().min(0).default(0),
+  defesasPenalti: z.number().int().min(0).default(0),
 }).strict();
 
 const teamSchema = z.object({
@@ -599,7 +601,7 @@ export const competitionSchema = z.object({
 - Não existe `shootout` em partida alguma. Não existe `friendly` no envelope.
 - Os campos antigos `friendly` e `shootout` são desconhecidos para o schema estrito e geram `VAL-002` com mensagem de migração explícita (“removido na v2.0”), nunca são ignorados.
 - `notices` é obrigatório (pode ser `[]`).
-- Não existe campo de placar, pontuação, classificação, suspensão ou estatística. Qualquer tentativa de incluí-los falha como campo desconhecido (`VAL-002`/`VAL-026`).
+- Não existe campo de placar, pontuação de classificação, classificação, suspensão ou estatística derivada editável. As únicas exceções agregadas são `defesasNormais` e `defesasPenalti`, inteiros não negativos opcionais por jogadora e normalizados para zero; `pontosDefesa` e o ranking são derivados.
 
 ### 5.5 Normalização de texto
 
@@ -711,6 +713,8 @@ export interface Player {
   readonly position: Position;
   readonly joinedAt: string;
   readonly leftAt: string | null;
+  readonly defesasNormais: number;
+  readonly defesasPenalti: number;
 }
 
 export interface Team {
@@ -842,7 +846,15 @@ export interface PlayerStats {
   readonly yellow: number;
   readonly red: number;
   readonly disciplinaryPoints: number;
+  readonly defesasNormais: number;
+  readonly defesasPenalti: number;
+  readonly pontosDefesa: number;
   readonly active: boolean;
+}
+
+export interface SaveRankingRow {
+  readonly position: number;
+  readonly stats: PlayerStats;
 }
 
 export interface TeamStats {
@@ -892,8 +904,8 @@ export interface Podium {
 | DM-011 | `notices` é uma lista de avisos com data e mensagem; gera banner global. |
 | DM-012 | O vínculo da jogadora é temporal e imutável após o primeiro evento; `leftAt` preserva histórico e não ocupa vaga. |
 | DM-013 | Suspensão é derivada de vermelho direto ou segundo amarelo e vale para a próxima partida real do time no chaveamento, inclusive semifinal/final; sem acúmulo de amarelos. Se o time joga duas vezes na mesma data, a suspensão pode valer para a segunda partida do mesmo dia. |
-| DM-014 | Privacidade: apenas apelido, posição, time e estatísticas são públicos; IDs de jogadora e datas de elenco não são renderizados. |
-| DM-015 | Nenhuma classificação, estatística, suspensão ou pódio é armazenado como verdade editável. |
+| DM-014 | Privacidade: apenas apelido, posição, time e estatísticas são públicos; IDs de jogadora e datas de elenco não são renderizados. Os únicos campos agregados de estatística pública são `defesasNormais` e `defesasPenalti`. |
+| DM-015 | Nenhuma classificação, pontuação derivada, suspensão ou pódio é armazenado como verdade editável. Exceção: os acumulados brutos `defesasNormais` e `defesasPenalti` são informados pela organização; `pontosDefesa` e o ranking são derivados. |
 | DM-016 | **OBSOLETO na v2.0:** não existe amistoso, `friendly` ou `shootout`; campos antigos são proibidos e geram mensagem de migração. |
 | DM-017 | O pódio tem campeã, vice-campeã e 3ª colocada; a 3ª é a **perdedora da semifinal**. **Não há 4º lugar** e não há partida de 3º lugar. |
 | DM-018 | Semifinal e final resolvem seus participantes pelos snapshots; a ordem define mando e vantagem do empate. W.O. prevalece sobre a vantagem. |
@@ -1265,7 +1277,11 @@ suspensionStatus(player):
 ```text
 buildPlayerStats(competition):
   mapa = Map<PlayerId, PlayerStats>
-  inicializar todas as jogadoras com zeros e active = (leftAt == null)
+  inicializar todas as jogadoras:
+    estatísticas de eventos começam em zero
+    copiar defesasNormais/defesasPenalti do cadastro (schema normaliza ausentes para zero)
+    pontosDefesa = defesasNormais + 4 * defesasPenalti
+    active = (leftAt == null)
 
   para cada partida finished:
     para cada evento:
@@ -1286,6 +1302,8 @@ buildPlayerStats(competition):
 
   retornar valores
 ```
+
+`rankSaves(stats, teams)` filtra atletas com `defesasNormais + defesasPenalti > 0`, ordena por `pontosDefesa` decrescente e, apenas para apresentação determinística, por apelido, nome público do time e `playerId`. A posição considera somente pontos: pontuações empatadas compartilham posição e a posição seguinte é `index + 1` (ex.: 1, 2, 2, 4). Defesa normal vale 1 ponto; defesa de pênalti no tempo normal vale 4 pontos no total, sem somar também como normal. Esses acumulados não são associados nem cruzados com partidas ou eventos.
 
 ```text
 buildTeamStats(competition):
@@ -1331,8 +1349,9 @@ buildTeamStats(competition):
 - Uma semifinal ou final empatada conta como **empate** para os dois times em V/E/D. A vantagem do empate é uma informação separada: ela define quem avança ou é campeã, mas não transforma o empate em vitória.
 - Não existem `shootoutWins`, `shootoutLosses` nem colunas de pênaltis.
 - A classificação continua usando apenas as 6 partidas de grupo (`buildStandings`); `buildTeamStats` é para a página do time e não altera posições.
-- Jogadoras sem eventos aparecem no elenco com zeros, mas não nas tabelas de líderes.
+- Jogadoras sem eventos nem defesas aparecem no elenco com zeros, mas não nas tabelas de líderes.
 - Jogadoras com `leftAt != null` e eventos continuam nas estatísticas, com marca textual “fora do elenco ativo”.
+- Totais agregados de defesas permanecem nas estatísticas mesmo para jogadoras inativas e sem eventos; não são contagens por partida.
 - Gols contra não entram em `goals`; entram em `ownGoals`.
 - Pênalti do tempo normal entra em `goals`; não há gols de shootout.
 - Assistência em pênalti é inválida; assistência em gol contra é inválida.
@@ -1345,6 +1364,7 @@ buildTeamStats(competition):
 |---|---|
 | Artilharia | `goals` desc, `assists` desc, `compareText(nickname)` asc, `compareText(displayName ?? name)` asc, `playerId` asc. Somente `goals ≥ 1`. |
 | Assistências | `assists` desc, `goals` desc, `compareText(nickname)` asc, `compareText(displayName ?? name)` asc, `playerId` asc. Somente `assists ≥ 1`. |
+| Defesas | `pontosDefesa` desc; depois `compareText(nickname)` asc, `compareText(displayName ?? name)` asc e `playerId` asc para apresentação. Somente defesas > 0; posição compartilhada baseada apenas em `pontosDefesa`. |
 | Cartões por jogadora | `disciplinaryPoints` desc, `red` desc, `yellow` desc, `compareText(nickname)` asc, `compareText(displayName ?? name)` asc, `playerId` asc. Somente quem tem ao menos um cartão. |
 | Cartões por time | `disciplinaryPoints` desc, `red` desc, `yellow` desc, `compareText(displayName ?? name)` asc, `teamId` asc. Todos os 3 times. |
 | Gols contra | `ownGoals` desc, `compareText(nickname)` asc, `compareText(displayName ?? name)` asc, `playerId` asc. Somente `ownGoals ≥ 1`. |
@@ -1632,7 +1652,7 @@ O algoritmo do cartão informativo do amistoso foi removido na v2.0. O ID fica r
 | VAL-028 | Referência inexistente a time, jogadora, partida ou notice (além do schema). | IDs existentes na edição. | Referência e origem. | §5.3 |
 | VAL-029 | `no_show` com qualquer evento; `insufficient_players`/`withdrawal` com `goal`/`ownGoal`; W.O. com assistência. | `no_show` sem eventos; demais só cartões; W.O. sem gols/assistências. | Eventos encontrados. | DM-007 |
 | VAL-031 | `notice` com data inválida ou mensagem vazia/longa. | Data real e mensagem 1..300. | Valores encontrados. | DM-011 |
-| VAL-032 | Campo de privacidade proibido: `fullName`, `photo`, `contact`, `shirtNumber`, `jersey`, `birthDate`, `phone`, `email`, `address`, `instagram`. | Nenhum campo pessoal além de `nickname`, `position`, `joinedAt`, `leftAt`. | Campo e caminho. | DM-014 |
+| VAL-032 | Campo de privacidade proibido: `fullName`, `photo`, `contact`, `shirtNumber`, `jersey`, `birthDate`, `phone`, `email`, `address`, `instagram`. | Nenhum campo pessoal; dados públicos de jogadora incluem `nickname`, `position`, `joinedAt`, `leftAt`, `defesasNormais` e `defesasPenalti`. | Campo e caminho. | DM-014 |
 
 **Sobre “placar incompatível”:** como não existe placar armazenado, não há como divergir. A regra é garantida por `VAL-026` (campo de placar é proibido) e pelos testes de derivação (`TST-028`…`TST-037`). Se um campo de placar for adicionado no futuro, a validação de igualdade com `deriveScore` passa a ser obrigatória.
 
@@ -1704,7 +1724,7 @@ A assistência deve ser do mesmo time da marcadora e não pode ser a própria ma
 - `VAL-017`: “Finalistas divergentes do esperado. Antigos: [tc, ta]. Novos: [tc, tb]. Atualize `finalists` para confirmar a correção.”
 - `VAL-023`: “p-016 (tc) está suspensa por 2º amarelo em g5 e não pode ter eventos em g6.”
 - `VAL-024`: “W.O. inválido em g2: `no_show` não pode ter eventos; encontrados 2 cartões.”
-- `VAL-032`: “Campo desconhecido em teams[0].players[0]: `fullName`. Remova o campo; a privacidade permite apenas id, nickname, position, joinedAt e leftAt.”
+- `VAL-032`: “Campo desconhecido em teams[0].players[0]: `fullName`. Remova o campo; os campos públicos permitidos são id, nickname, position, joinedAt, leftAt, defesasNormais e defesasPenalti.”
 
 ---
 
@@ -2058,14 +2078,17 @@ Seções, nesta ordem:
 
 1. **Artilharia** — Posição, Atleta, Time, Gols, Assistências. Nota: “Inclui pênaltis do tempo normal e as 8 partidas oficiais; não inclui gols contra nem shootout.”
 2. **Assistências** — Posição, Atleta, Time, Assistências, Gols.
-3. **Cartões por jogadora** — Posição, Atleta, Time, Amarelos, Vermelhos, Pontos disciplinares. Nota sobre segundo amarelo.
-4. **Cartões por time** — Time, Amarelos, Vermelhos, Pontos disciplinares.
-5. **Gols contra** — Atleta, Time, Gols contra. Nota: “Não entram na artilharia.”
+3. **Defesas** — Posição, Atleta, Time, Defesas normais, Defesas de pênalti, Pontos de defesa. Defesa normal vale 1 ponto e defesa de pênalti no tempo normal vale 4 pontos. Inclui jogadoras de linha que atuaram no gol; empate em pontos compartilha posição.
+4. **Cartões por jogadora** — Posição, Atleta, Time, Amarelos, Vermelhos, Pontos disciplinares. Nota sobre segundo amarelo.
+5. **Cartões por time** — Time, Amarelos, Vermelhos, Pontos disciplinares.
+6. **Gols contra** — Atleta, Time, Gols contra. Nota: “Não entram na artilharia.”
 
 - Cada tabela tem `<caption>`, `th scope`, contêiner de rolagem acessível.
-- Estados vazios: “Ainda não há gols registrados.”, “Ainda não há assistências registradas.”, “Ainda não há cartões registrados.”, “Ainda não há gols contra registrados.”
+- Defesas usam os acumulados agregados da jogadora, sem associação a partidas; a ausência dos campos equivale a zero. `pontosDefesa = defesasNormais + 4 × defesasPenalti`. O ranking inclui somente jogadoras com defesas; posições iguais são compartilhadas, e apelido/time/ID só organizam linhas empatadas.
+- Estados vazios: “Ainda não há gols registrados.”, “Ainda não há assistências registradas.”, “Ainda não há defesas registradas.”, “Ainda não há cartões registrados.”, “Ainda não há gols contra registrados.”
 - Jogadoras com `leftAt != null` e eventos aparecem com “fora do elenco ativo” ao lado do apelido.
 - Ordenações conforme §7.6.
+- Defesas não aparecem em Início, fichas de elenco, linha do tempo ou estatísticas coletivas.
 - Não há filtros, busca ou tabs com JS.
 
 ### 10.8 Fase final
@@ -2964,7 +2987,7 @@ O alinhamento abaixo foi aplicado nesta entrega. A aprovação formal do PRD (§
 |---|---|---|
 | Prazo curto até 24/11/2026 | Alto | Escopo congelado; funções puras; implementação por fatias; testes desde o início. |
 | Carga física: um time joga duas vezes em 24/11, 26/11 e 01/12 | Alto | Calendário explícito na fonte; horários distintos e ordem canônica validada; a organização controla aquecimento/recuperação; a UI lista os dois jogos do dia. |
-| Retirada de um time no meio da competição | Alto | W.O. manual por partida restante, com motivo `withdrawal`; sem automação de remoção de elenco; classificação e estatísticas continuam derivadas dos eventos; limitação documentada na §16.3. |
+| Retirada de um time no meio da competição | Alto | W.O. manual por partida restante, com motivo `withdrawal`; sem automação de remoção de elenco; classificação e estatísticas de partidas derivadas dos eventos, exceto os acumulados agregados de defesas; limitação documentada na §16.3. |
 | Empate no mata-mata confundido com shootout | Médio | Texto explícito de vantagem do empate; ausência de `shootout`; testes de UI e de build. |
 | Erro de lançamento de dados | Alto | Schema estrito, validação agregada, fixtures, revisão antes do commit. |
 | Interpretação errada do desempate | Alto | Algoritmo por grupos, exemplos trabalhados e matriz de testes. |
@@ -3088,7 +3111,7 @@ Nenhuma questão bloqueia a implementação. A UI tem fallback para horário/loc
 ### 17.3 Critérios de aceite finais
 
 1. A mesma fonte produz sempre a mesma classificação e estatísticas.
-2. Nenhum placar/classificação/estatística é editado manualmente.
+2. Nenhum placar/classificação/pontuação derivada é editado manualmente; somente os acumulados brutos de defesas são informados manualmente.
 3. Nenhum evento referencia jogadora fora do elenco ou suspensa indevidamente.
 4. Nenhuma 10ª ativa, apelido duplicado, jogadora em dois times ou transferência após atuação.
 5. Nenhuma semifinal sem `semifinalists` válido e nenhuma final sem `finalists` válido; correção bloqueia até confirmação. Não há partida de 3º lugar.
@@ -3629,7 +3652,7 @@ Templates em pt-BR. `{path}` é o caminho do campo; `{expected}` e `{found}` sã
 | VAL-028 | “Referência inexistente em {path}: {found}. Verifique times, jogadoras, partidas e notices.” |
 | VAL-029 | “Eventos incompatíveis com W.O. em {matchId}: {found}. no_show não tem eventos; insufficient_players/withdrawal só permitem cartões.” |
 | VAL-031 | “Notice inválido em {path}: esperado data real e mensagem de 1 a 300 caracteres; encontrado {found}.” |
-| VAL-032 | “Campo de privacidade proibido em {path}: {found}. Permitido apenas id, nickname, position, joinedAt e leftAt.” |
+| VAL-032 | “Campo de privacidade proibido em {path}: {found}. Permitido apenas id, nickname, position, joinedAt, leftAt, defesasNormais e defesasPenalti.” |
 | VAL-W01 | “Aviso: time {time} tem {n} jogadoras ativas; o alvo é 7 a 9. A publicação não é bloqueada.” |
 | VAL-W02 | “Aviso: partida {matchId} está em {date}, fora do calendário original. Confirme o adiamento.” |
 | VAL-W03 | “Aviso: os times {a} e {b} têm o mesmo nome público após normalização; confirme o nome de exibição.” |
@@ -3800,6 +3823,7 @@ Os IDs `TST-*` são estáveis. Casos removidos na v1.1 (por exemplo, disputa de 
 | TST-036 | FR-08 | Ordem de cartões | Pontos/red/yellow/nomes | Ordem normativa | U |
 | TST-037 | FR-08 | Gols contra | Seção separada | Fora da artilharia | U/E |
 | TST-038 | FR-17 | Fora do elenco ativo | p-007 leftAt + assist | Marca textual “fora do elenco ativo” | U/E |
+| TST-145 | FR-08 | Defesas agregadas | Normais, pênalti e empate de pontos | Peso 1/4; ranking inclui jogadoras de linha; posições 1, 2, 2, 4 | U/E |
 | TST-115 | FR-08 | Estatísticas coletivas das 8 partidas | Grupo + semi + final; empates no mata-mata | Ambas +1 empate em V/E/D; GP/GC/SG incluem as 8 partidas; sem `shootoutWins`/`shootoutLosses` | U |
 
 ### E.4 Elenco e elegibilidade
@@ -3862,7 +3886,7 @@ Os IDs `TST-*` são estáveis. Casos removidos na v1.1 (por exemplo, disputa de 
 | TST-074 | FR-05 | Empate no mata-mata na UI | Final/semi 1x1 | Placar “1 x 1” + texto de vantagem do empate; sem shootout | E |
 | TST-075 | FR-06 | Tabela classificação | Página | 13 colunas; provisória; sorteio | E |
 | TST-076 | FR-03/13 | Time | Página TA | Badge/suspensão/histórico | E |
-| TST-077 | FR-08 | Estatísticas | Página | 5 seções; estados vazios | E |
+| TST-077 | FR-08 | Estatísticas | Página | 6 seções; defesas com peso, empates compartilhados e estados vazios | E |
 | TST-078 | FR-07 | Fase final | 5 estados | Semifinal, final, vantagem do empate textual e pódio de 3 | E |
 | TST-113 | FR-07 | Pódio de 3 | Final finished | Campeã, vice e 3ª; sem 4º lugar | U/E |
 | TST-129 | FR-07 | Card da final antes da semi | Grupo completo, semi pendente | Mostra 1º colocado e “Vencedora da semifinal” | E |
@@ -3979,7 +4003,7 @@ Próximo ID: p-023 (exemplo; conferir o maior ID da fonte)
 1. Confirmar que o time tem menos de 9 jogadoras ativas e que o apelido é único no time.
 2. Ler o maior ID já usado na fonte e no mapa; escolher o próximo `p-XXX` livre. **NUNCA** reutilizar um ID, mesmo que a jogadora tenha saído.
 3. Abrir o mapa privado e acrescentar a linha com `id`, `nickname`, `teamId`, `fullName` e `joinedAt`.
-4. Acrescentar à fonte apenas os campos públicos permitidos: `id`, `nickname`, `position`, `joinedAt`, `leftAt`.
+4. Acrescentar à fonte apenas os campos públicos permitidos: `id`, `nickname`, `position`, `joinedAt`, `leftAt`, `defesasNormais` e `defesasPenalti`.
 5. Rodar `npm run validate` e corrigir erros.
 6. Revisar `git diff` e `git status`; confirmar que o mapa não aparece.
 7. Fazer backup do mapa e registrar a data da última atualização.
@@ -3990,6 +4014,7 @@ Se o processo for interrompido entre os passos 3 e 4, a próxima pessoa **DEVE**
 
 - **Correção de apelido:** alterar o apelido na fonte e no mapa; manter o mesmo `id`. Se o apelido antigo tiver sido público, registrar em `notes` para rastreabilidade interna.
 - **Saída do elenco ativo:** preencher `leftAt` na fonte e no mapa; **NÃO** apagar a linha, o ID ou os eventos. O histórico público permanece.
+- **Atualização de defesas:** substituir os totais agregados no bloco da jogadora; não adicionar eventos nem distribuir os números entre partidas. Ausência equivale a zero; não cadastrar pontos derivados.
 - **Correção de nome civil:** alterar somente o mapa; a fonte não muda.
 - **Troca de time antes de atuar:** atualizar `teamId` no mapa e na fonte; o ID continua o mesmo. Depois de atuar, a troca é bloqueada por `VAL-010` e não deve ser feita no mapa para “contornar” a regra.
 - **Jogadora que nunca atuou e sai antes da estreia:** `leftAt` na fonte; linha preservada no mapa.
@@ -4104,9 +4129,9 @@ ADRs registram decisões de arquitetura e o porquê. O status de cada uma é **A
 
 ### G.5 ADR-005 — Domínio puro e derivado, sem placar materializado
 
-- **Contexto:** placar, classificação, cartões, suspensões e estatísticas precisam ser determinísticos e nunca editados à mão.
-- **Decisão:** funções puras recebem a competição validada e `now`; todo derivado é calculado no build. A fonte não tem campo de placar, pontos ou classificação.
-- **Consequências:** fonte única de verdade; recálculo a cada build; funções precisam ser testadas com entradas congeladas e ordem embaralhada; o custo é irrelevante para 8 partidas.
+- **Contexto:** placar, classificação, cartões, suspensões e estatísticas derivadas precisam ser determinísticos e não editados à mão; a organização dispõe de totais agregados de defesas sem detalhamento por partida.
+- **Decisão:** funções puras recebem a competição validada e `now`; derivados são calculados no build. A única exceção de entrada manual são os acumulados brutos `defesasNormais` e `defesasPenalti`; `pontosDefesa` e o ranking são derivados.
+- **Consequências:** fonte única de verdade; recálculo a cada build; funções precisam ser testadas com entradas congeladas e ordem embaralhada; os acumulados de defesa não são cruzados com eventos ou partidas.
 - **Alternativas rejeitadas:** gravar classificação/placar no YAML (drift e edição manual), views de banco (backend), cache incremental (complexidade sem ganho).
 - **Rastreabilidade:** §6, §7; SPEC-005, SPEC-006, VAL-026.
 

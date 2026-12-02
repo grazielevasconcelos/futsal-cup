@@ -30,6 +30,8 @@ teams:
         position: "linha"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 4
+        defesasPenalti: 1
       - id: "p-002"
         nickname: "Carol Arana"
         position: "linha"
@@ -45,6 +47,8 @@ teams:
         position: "linha"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 6
+        defesasPenalti: 0
       - id: "p-005"
         nickname: "Isa"
         position: "linha"
@@ -70,6 +74,8 @@ teams:
         position: "linha"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 3
+        defesasPenalti: 0
 
   - id: "tb"
     name: "Time B"
@@ -112,6 +118,8 @@ teams:
         position: "linha"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 19
+        defesasPenalti: 0
       - id: "p-016"
         nickname: "Thais"
         position: "linha"
@@ -122,6 +130,8 @@ teams:
         position: "linha"
         joinedAt: "2026-11-20T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 1
+        defesasPenalti: 0
 
   - id: "tc"
     name: "Time C"
@@ -169,6 +179,8 @@ teams:
         position: "goleira"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
+        defesasNormais: 17
+        defesasPenalti: 0
 
 matches:
   - id: "g1"
@@ -181,7 +193,7 @@ matches:
     venue: "7º andar"
     status: "finished"
     walkover: null
-    events: 
+    events:
       - type: "goal"
         playerId: "p-003"
         assistPlayerId: "p-004"
@@ -304,6 +316,9 @@ matches:
         playerId: "p-017"
         minute: 6
         penalty: false
+      - type: "yellow"
+        playerId: "p-017"
+        minute: 9
       - type: "goal"
         playerId: "p-004"
         assistPlayerId: "p-008"

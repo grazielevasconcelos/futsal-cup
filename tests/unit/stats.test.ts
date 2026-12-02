@@ -8,6 +8,7 @@ import {
   rankAssists,
   rankOwnGoals,
   rankPlayerCards,
+  rankSaves,
   rankTeamCards,
   rankTopScorers,
 } from '../../src/lib/domain/stats';
@@ -119,6 +120,48 @@ describe('estatísticas individuais', () => {
     expect(stat(playerStats, 'p-002').active).toBe(true);
   });
 
+  it('calcula pontos de defesa, inclui atletas de linha e compartilha posições empatadas', () => {
+    expect(stat(playerStats, 'p-001')).toMatchObject({
+      defesasNormais: 2,
+      defesasPenalti: 1,
+      pontosDefesa: 6,
+    });
+    expect(stat(playerStats, 'p-002')).toMatchObject({
+      defesasNormais: 6,
+      defesasPenalti: 0,
+      pontosDefesa: 6,
+    });
+    expect(stat(playerStats, 'p-007')).toMatchObject({
+      defesasNormais: 2,
+      defesasPenalti: 1,
+      pontosDefesa: 6,
+      active: false,
+    });
+
+    const ranking = rankSaves(playerStats, teams);
+    expect(ranking.map(({ stats }) => stats.playerId)).toEqual([
+      'p-003',
+      'p-001',
+      'p-002',
+      'p-007',
+      'p-004',
+    ]);
+    expect(ranking.map(({ position }) => position)).toEqual([1, 2, 2, 2, 5]);
+  });
+
+  it('preserva os totais agregados sem depender de partidas ou eventos', () => {
+    const withoutMatches = makeCompetition({ teams: competition.teams, matches: [] });
+    expect(stat(buildPlayerStats(withoutMatches), 'p-001')).toMatchObject({
+      defesasNormais: 2,
+      defesasPenalti: 1,
+      pontosDefesa: 6,
+      goals: 0,
+      assists: 0,
+      yellow: 0,
+      red: 0,
+    });
+  });
+
   it('TST-027: conta cartões de W.O. nas estatísticas', () => {
     const custom = makeCompetition({
       matches: [
@@ -226,6 +269,8 @@ describe('estatísticas coletivas', () => {
               position: 'linha',
               joinedAt: '2026-01-01T00:00:00-03:00',
               leftAt: '2026-11-30T00:00:00-03:00',
+              defesasNormais: 0,
+              defesasPenalti: 0,
             },
           ],
         } satisfies Team,

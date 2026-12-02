@@ -55,6 +55,8 @@ const playerSchema = z
     position,
     joinedAt: isoDateTime,
     leftAt: isoDateTime.nullable(),
+    defesasNormais: z.number().int().min(0).default(0),
+    defesasPenalti: z.number().int().min(0).default(0),
   })
   .strict();
 

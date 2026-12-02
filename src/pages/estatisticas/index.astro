@@ -9,6 +9,7 @@ import {
   rankAssists,
   rankOwnGoals,
   rankPlayerCards,
+  rankSaves,
   rankTeamCards,
   rankTopScorers,
 } from '../../lib/domain/stats';
@@ -22,6 +23,7 @@ const teamStats = buildTeamStats(competition);
 
 const scorers = rankTopScorers(playerStats, teams);
 const assists = rankAssists(playerStats, teams);
+const saves = rankSaves(playerStats, teams);
 const playerCards = rankPlayerCards(playerStats, teams);
 const teamCards = rankTeamCards(teamStats, teams);
 const ownGoals = rankOwnGoals(playerStats, teams);
@@ -42,7 +44,7 @@ const teamColumn = { key: 'team', label: 'Time' } as const;
 
 <BaseLayout
   title="Estatísticas"
-  description="Artilharia, assistências, cartões e gols contra da Copa de Futsal Feminino Vila Mariana 2026, calculados a partir dos eventos registrados."
+  description="Estatísticas de gols, assistências, defesas, cartões e gols contra da Copa de Futsal Feminino Vila Mariana 2026."
   activeNav="estatisticas"
   notices={competition.notices}
 >
@@ -50,7 +52,7 @@ const teamColumn = { key: 'team', label: 'Time' } as const;
     <div class="page-header">
       <h1>Estatísticas</h1>
       <p class="lead">
-        Artilharia, assistências, cartões e gols contra das partidas oficiais da edição.
+        Artilharia, assistências, defesas, cartões e gols contra da edição.
       </p>
     </div>
 
@@ -94,6 +96,38 @@ const teamColumn = { key: 'team', label: 'Time' } as const;
         emptyMessage="Ainda não há assistências registradas."
         labelledBy="assistencias"
       />
+    </section>
+
+    <section class="section" aria-labelledby="defesas">
+      <h2 id="defesas">Defesas</h2>
+      <StatsTable
+        caption="Defesas — Copa de Futsal Feminino Vila Mariana 2026"
+        columns={[
+          positionColumn,
+          playerColumn,
+          teamColumn,
+          { key: 'normalSaves', label: 'Defesas normais', numeric: true },
+          { key: 'penaltySaves', label: 'Defesas de pênalti', numeric: true },
+          { key: 'savePoints', label: 'Pontos de defesa', numeric: true },
+        ]}
+        rows={saves.map((row) => ({
+          cells: [
+            row.position,
+            playerLabel(row.stats),
+            teamCell(row.stats.teamId),
+            row.stats.defesasNormais,
+            row.stats.defesasPenalti,
+            row.stats.pontosDefesa,
+          ],
+        }))}
+        emptyMessage="Ainda não há defesas registradas."
+        labelledBy="defesas"
+      />
+      <p class="meta">
+        Defesa em tempo normal vale 1 ponto e defesa de pênalti no tempo normal vale 4 pontos.
+        Jogadoras de linha também aparecem quando atuaram no gol; atletas empatadas compartilham a
+        posição.
+      </p>
     </section>
 
     <section class="section" aria-labelledby="cartoes-jogadoras">

@@ -37,6 +37,8 @@ export function domainPlayer(
     position: 'linha',
     joinedAt: DEFAULT_JOINED_AT,
     leftAt: null,
+    defesasNormais: 0,
+    defesasPenalti: 0,
     ...overrides,
   };
 }

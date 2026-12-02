@@ -162,7 +162,7 @@ test.describe('páginas da competição', () => {
     await expect(mari).toContainText('Sem suspensão');
   });
 
-  test('as estatísticas têm as cinco seções pedidas', async ({ page }) => {
+  test('as estatísticas têm as seis seções pedidas', async ({ page }) => {
     await page.goto('estatisticas/');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Estatísticas' })).toBeVisible();
@@ -170,6 +170,7 @@ test.describe('páginas da competição', () => {
     for (const section of [
       'Artilharia',
       'Assistências',
+      'Defesas',
       'Cartões por jogadora',
       'Cartões por time',
       'Gols contra',
@@ -177,7 +178,21 @@ test.describe('páginas da competição', () => {
       await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
     }
 
-    await expect(page.locator('section.section')).toHaveCount(5);
+    await expect(page.locator('section.section')).toHaveCount(6);
+
+    const saves = page.locator('section[aria-labelledby="defesas"]');
+    await expect(saves.getByRole('columnheader')).toHaveCount(6);
+    await expect(saves.getByRole('row', { name: /Carla/ })).toContainText('10');
+    await expect(saves.getByRole('row', { name: /Ana/ })).toContainText('6');
+    await expect(saves.getByRole('row', { name: /Bia/ })).toContainText('6');
+    await expect(saves.getByRole('row', { name: /Gabi/ })).toContainText('fora do elenco ativo');
+    await expect(saves.getByRole('row', { name: /Dani/ }).getByRole('cell').first()).toHaveText('5');
+    for (const athlete of ['Ana', 'Bia', 'Gabi']) {
+      await expect(
+        saves.getByRole('row', { name: new RegExp(athlete) }).getByRole('cell').first(),
+      ).toHaveText('2');
+    }
+    await expect(saves.getByRole('row')).toHaveCount(6);
   });
 
   test('a fase final não tem amistoso nem 3º lugar e mostra o pódio completo', async ({

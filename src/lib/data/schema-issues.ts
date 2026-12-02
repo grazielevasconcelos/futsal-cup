@@ -143,9 +143,9 @@ export function mapSchemaIssues(error: ZodError, raw: unknown, source: string): 
             issue(
               'VAL-032',
               fieldPath,
-              'Apenas id, nickname, position, joinedAt e leftAt.',
+              'Apenas id, nickname, position, joinedAt, leftAt, defesasNormais e defesasPenalti.',
               formatValue(key),
-              `Campo de privacidade proibido em ${readablePath}: \`${key}\`. Remova o campo; a privacidade permite apenas id, nickname, position, joinedAt e leftAt.`,
+              `Campo de privacidade proibido em ${readablePath}: \`${key}\`. Remova o campo; os campos públicos permitidos são id, nickname, position, joinedAt, leftAt, defesasNormais e defesasPenalti.`,
             ),
           );
           continue;

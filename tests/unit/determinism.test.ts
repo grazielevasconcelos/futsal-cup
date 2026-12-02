@@ -7,7 +7,8 @@ import {
   buildPodium,
 } from '../../src/lib/domain/playoffs';
 import { getNextMatch, getLastResults } from '../../src/lib/domain/home';
-import { buildPlayerStats, buildTeamStats } from '../../src/lib/domain/stats';
+import { buildPlayerStats, buildTeamStats, rankSaves } from '../../src/lib/domain/stats';
+import { buildTeamMap } from '../../src/lib/domain/players';
 import { buildStandings } from '../../src/lib/domain/standings';
 import type { Competition } from '../../src/lib/domain/types';
 
@@ -24,9 +25,11 @@ function deepFreeze<T>(value: T): T {
 }
 
 function snapshot(competition: Competition): Record<string, unknown> {
+  const players = buildPlayerStats(competition);
   return {
     standings: buildStandings(competition),
-    players: buildPlayerStats(competition),
+    players,
+    saves: rankSaves(players, buildTeamMap(competition)),
     teams: buildTeamStats(competition),
     semifinalists: buildExpectedSemifinalists(competition),
     finalists: buildExpectedFinalists(competition),

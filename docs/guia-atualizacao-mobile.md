@@ -26,6 +26,35 @@ app do GitHub, editando apenas `data/2026/copa.yaml`.
 - `semi`, `final`, `semifinalists` e `finalists` ficam como estão até o fim da
   fase classificatória. Não os edite ao registrar jogos de grupo.
 
+## Atualizando defesas acumuladas
+
+As defesas são totais informados pela organização por jogadora, fora dos blocos
+de partidas. Edite o bloco da atleta em `teams[].players[]`; não crie eventos,
+não altere partidas e não digite pontos de defesa.
+
+```yaml
+      - id: "p-001"
+        nickname: "Aline"
+        position: "linha"
+        joinedAt: "2026-11-17T00:00:00-03:00"
+        leftAt: null
+        defesasNormais: 4
+        defesasPenalti: 1
+```
+
+- `defesasNormais` e `defesasPenalti` são inteiros não negativos; se omitidos,
+  valem zero.
+- Registre uma defesa em somente uma categoria. Defesa normal vale 1 ponto e
+  defesa de pênalti vale 4; o site calcula os pontos.
+- Ao receber um novo acumulado, **substitua** o valor anterior; não some o novo
+  total ao que já estava no YAML.
+- Qualquer jogadora pode ter defesas registradas, inclusive uma atleta de linha
+  que tenha atuado no gol. Não altere sua posição de ofício por isso.
+- Esses totais não são detalhados por partida nem cruzados com gols, eventos,
+  W.O. ou suspensões. A organização é responsável por sua apuração.
+- Rode `npm run validate` e revise o diff antes do commit. Essa atualização é
+  independente da regra de um jogo por commit.
+
 ## Qual status usar?
 
 O campo `status` aceita somente estes três valores:
