@@ -26,8 +26,8 @@ describe('fonte pública 2026', () => {
     expect(ids).toContain('semi');
     expect(ids).toContain('final');
 
-    // O grupo ainda não terminou: os snapshots do mata-mata seguem nulos na fonte pública.
-    expect(result.competition?.semifinalists).toBeNull();
+    // Grupo concluído: semifinalistas definidos; finalistas só após a semifinal
+    expect(result.competition?.semifinalists).toEqual(['ta', 'tc']);
     expect(result.competition?.finalists).toBeNull();
   });
 
