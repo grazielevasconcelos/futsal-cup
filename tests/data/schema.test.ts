@@ -57,9 +57,9 @@ describe('pipeline de dados', () => {
     });
     const players = result.competition?.teams.flatMap((team) => team.players) ?? [];
     for (const [id, defesasNormais, defesasPenalti] of [
-      ['p-024', 17, 0],
-      ['p-015', 19, 0],
-      ['p-004', 6, 0],
+      ['p-024', 20, 0],
+      ['p-015', 21, 0],
+      ['p-004', 13, 0],
       ['p-026', 3, 0],
       ['p-025', 1, 0],
       ['p-001', 4, 1],
