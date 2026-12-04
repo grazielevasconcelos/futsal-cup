@@ -406,7 +406,6 @@ matches:
         penalty: false
       - type: "goal"
         playerId: "p-012"
-        assistPlayerId: "p-002"
         minute: 11
         penalty: false
       - type: "goal"
@@ -416,6 +415,6 @@ matches:
         penalty: false
 
 semifinalists: [ta, tc]
-finalists: [ta, tb]
+finalists: [tb, ta]
 drawOrder: null
 notices: []
