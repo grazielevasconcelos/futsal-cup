@@ -369,7 +369,22 @@ matches:
     venue: "7º andar"
     status: "scheduled"
     walkover: null
-    events: []
+    events:
+      - type: "goal"
+        playerId: "p-005"
+        assistPlayerId: "p-002"
+        minute: 4
+        penalty: false
+      - type: "goal"
+        playerId: "p-002"
+        assistPlayerId: "p-001"
+        minute: 13
+        penalty: false
+      - type: "goal"
+        playerId: "p-019"
+        assistPlayerId: "p-021"
+        minute: 9
+        penalty: false
 
   - id: "final"
     stage: "final"
