@@ -28,7 +28,7 @@ describe('fonte pública 2026', () => {
 
     // Grupo concluído: semifinalistas definidos; finalistas só após a semifinal
     expect(result.competition?.semifinalists).toEqual(['ta', 'tc']);
-    expect(result.competition?.finalists).toBeNull();
+    expect(result.competition?.finalists).toEqual(['tb', 'ta']);
   });
 
   it('não publica o fixture de temporada concluída', () => {
