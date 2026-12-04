@@ -47,7 +47,7 @@ teams:
         position: "linha"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
-        defesasNormais: 6
+        defesasNormais: 13
         defesasPenalti: 0
       - id: "p-005"
         nickname: "Isa"
@@ -118,7 +118,7 @@ teams:
         position: "linha"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
-        defesasNormais: 19
+        defesasNormais: 21
         defesasPenalti: 0
       - id: "p-016"
         nickname: "Thais"
@@ -179,7 +179,7 @@ teams:
         position: "goleira"
         joinedAt: "2026-11-17T00:00:00-03:00"
         leftAt: null
-        defesasNormais: 17
+        defesasNormais: 20
         defesasPenalti: 0
 
 matches:
